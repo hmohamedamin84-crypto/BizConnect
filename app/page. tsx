@@ -1,0 +1,73 @@
+
+'use client'
+
+import { useEffect, useState } from 'react'
+import { createClient } from '@supabase/supabase-js'
+
+const supabase = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+)
+
+export default function Home() {
+  const [businesses, setBusinesses] = useState<any[]>([])
+  const [search, setSearch] = useState('')
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    async function loadBusinesses() {
+      const { data } = await supabase
+        .from('businesses')
+        .select('*, categories(name)')
+        .order('created_at', { ascending: false })
+
+      setBusinesses(data || [])
+      setLoading(false)
+    }
+    loadBusinesses()
+  }, [])
+
+  const filtered = businesses.filter((business) =>
+    `${business.name} ${business.description || ''} ${business.address || ''}`
+      .toLowerCase()
+      .includes(search.toLowerCase())
+  )
+
+  return (
+    <main style={{ minHeight: '100vh', background: '#071426', color: 'white', fontFamily: 'Arial', padding: 24 }}>
+      <header style={{ maxWidth: 1100, margin: 'auto' }}>
+        <h1 style={{ color: '#40d6c2', fontSize: 32 }}>BizConnect</h1>
+        <p>Discover trusted businesses across Kenya</p>
+
+        <section style={{ padding: '65px 0' }}>
+          <h2 style={{ fontSize: 42 }}>Find businesses near you</h2>
+          <p>Discover services, shops and professionals in your community</p>
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search businesses..."
+            style={{ width: '100%', maxWidth: 600, padding: 16, borderRadius: 10, border: 0, fontSize: 16 }}
+          />
+        </section>
+
+        <h2>Explore businesses</h2>
+
+        {loading ? <p>Loading businesses...</p> :
+          filtered.length === 0 ? <p>No businesses found. Try another search.</p> :
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))', gap: 18 }}>
+            {filtered.map((business) => (
+              <article key={business.id} style={{ background: '#12243a', padding: 20, borderRadius: 14 }}>
+                <h3>{business.name}</h3>
+                <p>{business.categories?.name || 'Local business'}</p>
+                <p>{business.description}</p>
+                <p>{business.address}</p>
+                {business.phone && <a style={{ color: '#40d6c2' }} href={`tel:${business.phone}`}>Contact business</a>}
+                {business.featured && <p style={{ color: '#40d6c2' }}>Featured</p>}
+              </article>
+            ))}
+          </div>
+        }
+      </header>
+    </main>
+  )
+}
